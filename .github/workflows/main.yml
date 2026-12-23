@@ -23,11 +23,13 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -42,16 +44,19 @@ jobs:
         id: project
         run: |
           PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -print -quit)")
+
           if [ -z "$PROJECT_DIR" ]; then
-            echo "settings.gradle tidak ditemukan"
+            echo "ERROR: settings.gradle tidak ditemukan"
             exit 1
           fi
+
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Project ditemukan: $PROJECT_DIR"
 
       - name: Build APK
         run: |
           cd "${{ steps.project.outputs.dir }}"
-          gradle assembleDebug
+          gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -59,3 +64,4 @@ jobs:
           name: eBAST-GPS-debug-apk
           path: extracted/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
